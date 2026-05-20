@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaizen Haushalt</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Nunito:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg: #f5f0eb;
+  --card: #ffffff;
+  --warm1: #e8ddd0;
+  --warm2: #d4c4b0;
+  --accent: #c17f4a;
+  --accent2: #8fae88;
+  --accent3: #6b8cba;
+  --text: #2c2416;
+  --muted: #9a8878;
+  --light: #f9f5f0;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* HEADER */
+header {
+  background: var(--text);
+  color: white;
+  padding: 1.4rem 1rem 0;
+  text-align: center;
+  position: sticky; top: 0; z-index: 20;
+}
+header h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.5rem, 5vw, 2.2rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+header h1 em { font-style: italic; color: #d4a96a; }
+header p { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: #a09080; margin-top: 0.2rem; }
+
+.tabs {
+  display: flex;
+  margin-top: 1rem;
+  border-top: 1px solid #3a3028;
+}
+.tab {
+  flex: 1; padding: 0.65rem 0.4rem;
+  font-family: 'Nunito', sans-serif; font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  color: #7a6a5a; border: none; background: none; cursor: pointer;
+  border-bottom: 2px solid transparent; transition: all 0.2s;
+}
+.tab.active { color: #d4a96a; border-bottom-color: #d4a96a; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* CONTAINER */
+.container { max-width: 620px; margin: 0 auto; padding: 1.2rem 0.9rem 5rem; }
+
+/* STATS BAR */
+.stats-row {
+  display: flex; gap: 0; margin-bottom: 1.2rem;
+  background: var(--card); border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(44,36,22,0.07);
+  overflow: hidden;
+}
+.stat-item {
+  flex: 1; padding: 0.8rem 0.5rem; text-align: center;
+  border-right: 1px solid var(--warm1);
+}
+.stat-item:last-child { border-right: none; }
+.stat-num {
+  font-family: 'Playfair Display', serif; font-size: 1.6rem;
+  color: var(--accent); display: block; line-height: 1;
+}
+.stat-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 0.2rem; }
+
+/* STREAK DOTS */
+.streak-dots { display: flex; gap: 0.35rem; justify-content: center; margin-bottom: 1rem; }
+.sdot { width: 9px; height: 9px; border-radius: 50%; background: var(--warm2); transition: background 0.3s; }
+.sdot.on { background: var(--accent2); }
+
+/* ROOM FILTER */
+.filter-card {
+  background: var(--card); border-radius: 14px; padding: 0.9rem 1rem;
+  box-shadow: 0 1px 8px rgba(44,36,22,0.06); margin-bottom: 1rem;
+}
+.filter-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 0.6rem; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.chip {
+  padding: 0.26rem 0.65rem; border-radius: 20px; font-size: 0.72rem; font-weight: 500;
+  border: 1.5px solid var(--warm2); background: white; color: var(--text);
+  cursor: pointer; transition: all 0.15s; font-family: 'Nunito', sans-serif;
+}
+.chip:hover { border-color: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: white; }
+
+/* TASK CARD */
+.task-card {
+  background: var(--card); border-radius: 16px; padding: 1.6rem 1.5rem 1.4rem;
+  box-shadow: 0 3px 20px rgba(44,36,22,0.09); margin-bottom: 0.8rem;
+  position: relative; overflow: hidden; min-height: 170px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: box-shadow 0.2s;
+}
+.task-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: 16px 16px 0 0;
+}
+.task-card.ai::after { background: linear-gradient(90deg, var(--accent), #e8a060); }
+.task-card.own::after { background: linear-gradient(90deg, var(--accent3), #4a7aaa); }
+
+.task-badge {
+  font-size: 0.63rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 0.5rem; opacity: 0.6;
+}
+.task-badge.ai { color: var(--accent); }
+.task-badge.own { color: var(--accent3); }
+
+.room-pill {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.22rem 0.7rem; border-radius: 20px; font-size: 0.68rem; font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.7rem; width: fit-content;
+}
+.room-pill.ai { background: #f0ece4; color: var(--accent); }
+.room-pill.own { background: #e8eef6; color: var(--accent3); }
+
+.task-text {
+  font-family: 'Playfair Display', serif; font-size: clamp(1.15rem, 3.5vw, 1.5rem);
+  line-height: 1.55; color: var(--text); flex: 1; margin-bottom: 0.8rem;
+}
+.time-tag { font-size: 0.7rem; color: var(--muted); margin-bottom: 0.8rem; }
+
+/* Flash overlay */
+.flash {
+  position: absolute; inset: 0; background: #eef5e8; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif; font-size: 1.6rem; color: var(--accent2);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.flash.show { opacity: 1; pointer-events: all; }
+
+/* LOADING */
+.loading {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.8rem; padding: 2.5rem; color: var(--muted); font-size: 0.82rem;
+}
+.spin {
+  width: 26px; height: 26px; border: 2px solid var(--warm1);
+  border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* BUTTONS */
+.btn-row { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.btn {
+  flex: 1; min-width: 90px; padding: 0.68rem 0.8rem; border: none; border-radius: 10px;
+  font-family: 'Nunito', sans-serif; font-size: 0.82rem; font-weight: 600;
+  cursor: pointer; transition: all 0.18s; letter-spacing: 0.01em;
+}
+.btn-done { background: var(--accent); color: white; }
+.btn-done:hover { background: #a86a38; transform: translateY(-1px); }
+.btn-skip { background: var(--warm1); color: var(--muted); }
+.btn-skip:hover { background: var(--warm2); }
+.btn-own { background: #e8eef6; color: var(--accent3); border: 1.5px solid #c0ccdc; }
+.btn-own:hover { background: #d8e4f2; }
+.btn-refresh { background: white; color: var(--accent); border: 1.5px solid var(--warm2); flex: 0; min-width: auto; padding: 0.68rem 1rem; }
+.btn-refresh:hover { background: var(--light); }
+
+/* OWN TASK INPUT */
+.own-input {
+  background: white; border-top: 3px solid var(--accent3);
+  border-radius: 0 0 14px 14px; padding: 1rem;
+  box-shadow: 0 4px 14px rgba(44,36,22,0.08); margin-bottom: 0.8rem;
+  display: none; animation: fd 0.18s ease;
+}
+.own-input.open { display: block; }
+@keyframes fd { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+.own-input h4 { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent3); margin-bottom: 0.7rem; font-weight: 700; }
+.inp {
+  width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--warm2);
+  border-radius: 8px; font-family: 'Nunito', sans-serif; font-size: 0.85rem;
+  color: var(--text); background: var(--light); margin-bottom: 0.5rem;
+}
+.inp:focus { outline: none; border-color: var(--accent3); }
+.inp-row { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+.inp-row select { flex:1; min-width:130px; padding:0.58rem 0.75rem; border:1.5px solid var(--warm2); border-radius:8px; font-family:'Nunito',sans-serif; font-size:0.8rem; color:var(--text); background:var(--light); }
+.inp-row select:focus { outline:none; border-color:var(--accent3); }
+.btn-go { width:100%; padding:0.65rem; background:var(--accent3); color:white; border:none; border-radius:8px; font-family:'Nunito',sans-serif; font-size:0.83rem; font-weight:600; cursor:pointer; transition:all 0.18s; }
+.btn-go:hover { background: #5a7aaa; }
+
+/* HISTORY */
+.history { margin-top: 1.5rem; }
+.section-head { font-family:'Playfair Display',serif; font-size:1rem; font-weight:400; color:var(--muted); margin-bottom:0.6rem; letter-spacing:0.03em; }
+.hist-item { display:flex; gap:0.6rem; align-items:flex-start; padding:0.55rem 0; border-bottom:1px solid var(--warm1); font-size:0.8rem; opacity:0.8; }
+.hist-check { color:var(--accent2); margin-top:2px; flex-shrink:0; }
+.hist-room { font-size:0.67rem; color:var(--muted); margin-top:0.1rem; }
+
+/* WELCOME */
+.welcome { text-align:center; padding:2.5rem 1.5rem; }
+.welcome .w-icon { font-size:2.8rem; margin-bottom:0.8rem; }
+.welcome h2 { font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:400; color:var(--accent); margin-bottom:0.6rem; }
+.welcome p { font-size:0.83rem; color:var(--muted); line-height:1.75; margin-bottom:1.5rem; }
+.btn-start { background:var(--accent); color:white; border:none; padding:0.85rem 2rem; border-radius:10px; font-family:'Nunito',sans-serif; font-size:0.88rem; font-weight:600; cursor:pointer; transition:all 0.2s; }
+.btn-start:hover { background:#a86a38; transform:translateY(-1px); }
+
+/* MANAGE TAB */
+.manage-head { font-family:'Playfair Display',serif; font-size:1.3rem; font-weight:400; color:var(--accent); margin-bottom:0.25rem; }
+.manage-sub { font-size:0.76rem; color:var(--muted); line-height:1.65; margin-bottom:1.1rem; }
+
+.ctask {
+  display:flex; align-items:center; gap:0.6rem; padding:0.75rem 0.85rem;
+  background:white; border-radius:10px; margin-bottom:0.45rem;
+  box-shadow:0 1px 5px rgba(44,36,22,0.05); border-left:3px solid var(--accent2);
+}
+.ctask.once { border-left-color: var(--accent3); }
+.ctask-info { flex:1; min-width:0; }
+.ctask-text { font-size:0.85rem; color:var(--text); margin-bottom:0.2rem; }
+.ctask-meta { display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center; font-size:0.67rem; color:var(--muted); }
+.tag { padding:0.12rem 0.42rem; border-radius:8px; font-size:0.63rem; font-weight:700; }
+.tag-r { background:#eef5e4; color:var(--accent2); }
+.tag-o { background:#e8eef6; color:var(--accent3); }
+.btn-del { background:none; border:none; color:var(--warm2); cursor:pointer; font-size:0.95rem; padding:0.3rem; flex-shrink:0; transition:color 0.2s; }
+.btn-del:hover { color:#c05040; }
+
+.empty { text-align:center; padding:1.5rem; color:var(--warm2); font-style:italic; font-size:0.82rem; }
+
+.add-box { background:white; border-radius:12px; padding:1.1rem; box-shadow:0 1px 8px rgba(44,36,22,0.06); margin-top:1rem; }
+.add-box h4 { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:0.75rem; font-weight:700; }
+.type-row { display:flex; gap:0.4rem; margin-bottom:0.75rem; }
+.tybtn { flex:1; padding:0.48rem; border-radius:8px; font-size:0.73rem; font-weight:600; cursor:pointer; border:1.5px solid var(--warm2); background:white; color:var(--muted); transition:all 0.15s; font-family:'Nunito',sans-serif; }
+.tybtn.on { background:var(--accent3); border-color:var(--accent3); color:white; }
+.btn-save { width:100%; padding:0.65rem; background:var(--accent); color:white; border:none; border-radius:8px; font-family:'Nunito',sans-serif; font-size:0.83rem; font-weight:600; cursor:pointer; transition:all 0.18s; }
+.btn-save:hover { background:#a86a38; }
+
+.quote { font-family:'Playfair Display',serif; font-style:italic; font-size:0.85rem; color:var(--warm2); text-align:center; margin-top:2.5rem; line-height:1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kaizen <em>Haushalt</em></h1>
+  <p>Kleine Schritte · Jeden Tag</p>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('aufgaben',this)">🌿 Aufgaben</button>
+    <button class="tab" onclick="switchTab('meine',this)">✏️ Meine Liste</button>
+  </div>
+</header>
+
+<!-- TAB AUFGABEN -->
+<div id="tab-aufgaben" class="tab-content active">
+<div class="container">
+
+  <div class="streak-dots" id="sdots"></div>
+
+  <div class="stats-row">
+    <div class="stat-item"><span class="stat-num" id="sCnt">0</span><span class="stat-label">Heute</span></div>
+    <div class="stat-item"><span class="stat-num" id="tCnt">0</span><span class="stat-label">Gesamt</span></div>
+    <div class="stat-item"><span class="stat-num" id="strk">0</span><span class="stat-label">Streak</span></div>
+  </div>
+
+  <div class="filter-card">
+    <div class="filter-label">Fokus-Raum (optional)</div>
+    <div class="chips" id="roomChips"></div>
+  </div>
+
+  <div class="task-card ai" id="taskCard">
+    <div class="welcome">
+      <div class="w-icon">🌿</div>
+      <h2>Bereit loszulegen?</h2>
+      <p>Kaizen bedeutet: Jeden Tag ein kleines bisschen besser.<br>5 Minuten reichen völlig aus.</p>
+      <button class="btn-start" onclick="fetchTask()">Erste Aufgabe holen</button>
+    </div>
+  </div>
+
+  <div id="actionRow" style="display:none">
+    <div class="btn-row">
+      <button class="btn btn-done" onclick="markDone()">✓ Erledigt</button>
+      <button class="btn btn-skip" onclick="skipTask()">Überspringen</button>
+      <button class="btn btn-refresh" onclick="fetchTask()">↺</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-own" onclick="toggleOwn()">✏️ Eigene Aufgabe stattdessen</button>
+    </div>
+  </div>
+
+  <div class="own-input" id="ownInput">
+    <h4>Eigene Aufgabe</h4>
+    <input class="inp" id="ownText" type="text" placeholder="Was möchtest du erledigen?">
+    <div class="inp-row">
+      <select id="ownRoom"><option value="">— Kein Raum —</option></select>
+    </div>
+    <button class="btn-go" onclick="startOwn()">→ Diese Aufgabe machen</button>
+  </div>
+
+  <div class="history" id="histSec" style="display:none">
+    <div class="section-head">✦ Heute erledigt</div>
+    <div id="histList"></div>
+  </div>
+
+  <div class="quote">„Fang nicht an aufzuräumen. Fang an, ein Ding wegzuräumen."</div>
+</div>
+</div>
+
+<!-- TAB MEINE LISTE -->
+<div id="tab-meine" class="tab-content">
+<div class="container">
+  <div class="manage-head">Meine Aufgaben</div>
+  <p class="manage-sub">Einmalige Aufgaben verschwinden nach dem Erledigen. Wiederkehrende bleiben immer verfügbar — überspring sie einfach wenn sie gerade nicht passen.</p>
+  <div id="ctaskList"></div>
+  <div class="add-box">
+    <h4>+ Neue Aufgabe</h4>
+    <input class="inp" id="newText" type="text" placeholder="Aufgabe beschreiben…">
+    <div class="inp-row">
+      <select id="newRoom"><option value="">— Kein Raum —</option></select>
+    </div>
+    <div class="type-row">
+      <button class="tybtn on" id="tyOnce" onclick="setTy('once')">📌 Einmalig</button>
+      <button class="tybtn" id="tyRec" onclick="setTy('recurring')">🔁 Wiederkehrend</button>
+    </div>
+    <button class="btn-save" onclick="saveTask()">Speichern</button>
+  </div>
+</div>
+</div>
+
+<script>
+const ROOMS = [
+  {id:'kueche',      l:'🍳 Küche',         e:'🍳'},
+  {id:'wohnzimmer',  l:'🛋 Wohnzimmer',    e:'🛋'},
+  {id:'essbereich',  l:'🪑 Essbereich',    e:'🪑'},
+  {id:'wc',          l:'🚽 Gäste-WC',      e:'🚽'},
+  {id:'flur_lang',   l:'🚪 Flur EG',       e:'🚪'},
+  {id:'treppenhaus', l:'🪜 Treppenhaus',   e:'🪜'},
+  {id:'flur_oben',   l:'🏠 Flur OG',       e:'🏠'},
+  {id:'bad',         l:'🛁 Badezimmer',    e:'🛁'},
+  {id:'schlafzimmer',l:'🛏 Schlafzimmer',  e:'🛏'},
+  {id:'buero',       l:'📋 Büro',          e:'📋'},
+  {id:'kinderzimmer',l:'🧸 Kinderzimmer',  e:'🧸'},
+  {id:'abstellraum', l:'📦 Abstellraum',   e:'📦'},
+];
+
+// All pre-filled custom tasks based on photos + kaizen principles
+const PREFILLED = [
+  // 5-Dinge-Regel pro Raum
+  {id:'p01', text:'Räum 5 Dinge auf, die du im Flur siehst',            roomId:'flur_lang',    type:'recurring'},
+  {id:'p02', text:'Räum 5 Dinge auf, die du im Wohnzimmer siehst',     roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p03', text:'Räum 5 Dinge auf, die du im Essbereich siehst',     roomId:'essbereich',   type:'recurring'},
+  {id:'p04', text:'Räum 5 Dinge auf, die du in der Küche siehst',      roomId:'kueche',       type:'recurring'},
+  {id:'p05', text:'Räum 5 Dinge auf, die du im Kinderzimmer siehst',   roomId:'kinderzimmer', type:'recurring'},
+  {id:'p06', text:'Räum 5 Dinge auf, die du im Schlafzimmer siehst',   roomId:'schlafzimmer', type:'recurring'},
+  {id:'p07', text:'Räum 5 Dinge auf, die du im Badezimmer siehst',     roomId:'bad',          type:'recurring'},
+  {id:'p08', text:'Räum 5 Dinge auf, die du im Büro siehst',           roomId:'buero',        type:'recurring'},
+  {id:'p09', text:'Räum 5 Dinge auf, die du im Abstellraum siehst',    roomId:'abstellraum',  type:'recurring'},
+  {id:'p10', text:'Räum 5 Dinge auf, die du im Treppenhaus siehst',    roomId:'treppenhaus',  type:'recurring'},
+  // Allgemeine Kaizen-Aufgaben
+  {id:'p11', text:'Wisch eine Fläche ab, die du gerade siehst',                   roomId:null,           type:'recurring'},
+  {id:'p12', text:'Stell 3 Dinge an ihren richtigen Platz zurück',               roomId:null,           type:'recurring'},
+  {id:'p13', text:'Leere einen vollen Mülleimer',                                 roomId:null,           type:'recurring'},
+  {id:'p14', text:'Finde ein Kleidungsstück zum Weitergeben',                     roomId:null,           type:'recurring'},
+  {id:'p15', text:'Schau in einen Schrank und nimm ein Ding raus, das du nicht mehr brauchst', roomId:null, type:'recurring'},
+  {id:'p16', text:'Wisch den Spiegel ab, den du heute gesehen hast',             roomId:null,           type:'recurring'},
+  {id:'p17', text:'Leere die Tasche, die seit Tagen in der Ecke steht',          roomId:'flur_lang',    type:'recurring'},
+  {id:'p18', text:'Küche-Reset: Räum die Arbeitsfläche komplett frei',           roomId:'kueche',       type:'recurring'},
+  {id:'p19', text:'Wohnzimmer-Reset: 5 Minuten aufräumen bevor der Tag endet',   roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p20', text:'Räum die Ablage auf dem Schuhschrank frei',                   roomId:'flur_lang',    type:'recurring'},
+  // Aus den Fotos EG abgeleitet
+  {id:'p21', text:'Schuhe im Flur paarweise in den Schuhschrank räumen',         roomId:'flur_lang',    type:'recurring'},
+  {id:'p22', text:'Taschen und Rucksäcke im Flur an die Haken hängen',           roomId:'flur_lang',    type:'recurring'},
+  {id:'p23', text:'Einkäufe wegräumen',                                           roomId:null,           type:'recurring'},
+  {id:'p24', text:'Esstisch abräumen — Malzeug in eine Kiste räumen',            roomId:'essbereich',   type:'recurring'},
+  {id:'p25', text:'Wäscheständer abräumen und Wäsche wegräumen',                 roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p26', text:'Sofa freiräumen — Decken falten, Zeitungen wegwerfen',        roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p27', text:'Eine Seite der Küchentheke komplett freiräumen',              roomId:'kueche',       type:'recurring'},
+  {id:'p28', text:'Puppenküche im Wohnzimmer aufräumen',                         roomId:'wohnzimmer',   type:'recurring'},
+  // Aus den Fotos OG abgeleitet
+  {id:'p29', text:'Nur die Duplo/Lego-Steine im Kinderzimmer in ihre Kiste räumen', roomId:'kinderzimmer', type:'recurring'},
+  {id:'p30', text:'Nur die Puppen und Puppenzubehör im Kinderzimmer aufräumen',  roomId:'kinderzimmer', type:'recurring'},
+  {id:'p31', text:'Playmobil-Figuren im Kinderzimmer in die Kiste räumen',       roomId:'kinderzimmer', type:'recurring'},
+  {id:'p32', text:'Spielzeug vom Kinderzimmer-Boden aufsammeln',                 roomId:'kinderzimmer', type:'recurring'},
+  {id:'p33', text:'Bett im Schlafzimmer machen',                                 roomId:'schlafzimmer', type:'recurring'},
+  {id:'p34', text:'Kleidung vom Schlafzimmer-Boden aufheben und sortieren',      roomId:'schlafzimmer', type:'recurring'},
+  {id:'p35', text:'Wäschestapel auf der Kommode im Schlafzimmer wegräumen',      roomId:'schlafzimmer', type:'recurring'},
+  {id:'p36', text:'Sessel im Schlafzimmer freiräumen',                           roomId:'schlafzimmer', type:'recurring'},
+  {id:'p37', text:'Eine Kleiderkiste im Büro beschriften oder wegräumen',        roomId:'buero',        type:'recurring'},
+  {id:'p38', text:'Kartons im Büro leeren oder wegstellen',                      roomId:'buero',        type:'recurring'},
+  {id:'p39', text:'Schreibtisch im Büro: Papiere sortieren oder stapeln',        roomId:'buero',        type:'recurring'},
+  {id:'p40', text:'Im oberen Flur: Kartons und Tüten am Boden wegräumen',        roomId:'flur_oben',    type:'recurring'},
+  {id:'p41', text:'Badezimmer-Waschbecken abwischen',                            roomId:'bad',          type:'recurring'},
+  {id:'p42', text:'Badezimmer-Ablage aufräumen',                                 roomId:'bad',          type:'recurring'},
+  // Klamotten wegräumen
+  {id:'p43', text:'Klamotten im Kinderzimmer wegräumen oder in den Wäschekorb legen',     roomId:'kinderzimmer', type:'recurring'},
+  {id:'p44', text:'Klamotten im Schlafzimmer wegräumen oder in den Wäschekorb legen',     roomId:'schlafzimmer', type:'recurring'},
+  // Wohnzimmer Spielzeug einzeln
+  {id:'p45', text:'Nur das Spielzeug im Wohnzimmer aufräumen',                            roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p46', text:'Nur die Decken im Wohnzimmer zusammenfalten und wegräumen',            roomId:'wohnzimmer',   type:'recurring'},
+  // Spielzeug durchschauen
+  {id:'p47', text:'Schau Spielzeug im Kinderzimmer durch — was davon kann weg?',          roomId:'kinderzimmer', type:'recurring'},
+  {id:'p48', text:'Schau Spielzeug im Wohnzimmer durch — was davon kann weg?',            roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p49', text:'Schau Kleidung im Kinderzimmer durch — was passt nicht mehr oder kann weg?', roomId:'kinderzimmer', type:'recurring'},
+  // Küche Schubladen/Schränke
+  {id:'p50', text:'Eine Küchenschublade ausräumen, sauber wischen und ordentlich einräumen', roomId:'kueche',    type:'recurring'},
+  {id:'p51', text:'Einen Küchenschrank durchschauen und ausmisten',                       roomId:'kueche',       type:'recurring'},
+  {id:'p52', text:'Gewürzregal oder Gewürzschublade aufräumen und Abgelaufenes wegwerfen',roomId:'kueche',       type:'recurring'},
+  // Blumen
+  {id:'p53', text:'Alle Zimmerpflanzen gießen',                                           roomId:null,           type:'recurring'},
+  {id:'p54', text:'Zimmerpflanzen düngen',                                                roomId:null,           type:'recurring'},
+  {id:'p55', text:'Welke Blätter von den Zimmerpflanzen entfernen',                       roomId:null,           type:'recurring'},
+  // Leisten, Spinnenweben, Lampen, Rahmen
+  {id:'p56', text:'Fußleisten in einem Raum absaugen oder abwischen',                      roomId:null,           type:'recurring'},
+  {id:'p57', text:'Spinnenweben in einer Zimmerecke entfernen',                            roomId:null,           type:'recurring'},
+  {id:'p58', text:'Eine Lampe oder Deckenleuchte abwischen oder absaugen',                 roomId:null,           type:'recurring'},
+  {id:'p59', text:'Bilderrahmen in einem Raum abwischen oder absaugen',                    roomId:null,           type:'recurring'},
+  // Fenster
+  {id:'p60', text:'Ein Fenster putzen — innen reicht',                                     roomId:null,           type:'recurring'},
+  {id:'p61', text:'Ein Dachfenster putzen',                                                roomId:'schlafzimmer', type:'recurring'},
+  {id:'p62', text:'Fensterbank in einem Raum abwischen',                                   roomId:null,           type:'recurring'},
+  // Treppe
+  {id:'p63', text:'Treppe absaugen',                                                       roomId:'treppenhaus',  type:'recurring'},
+  {id:'p64', text:'Treppengeländer abwischen',                                             roomId:'treppenhaus',  type:'recurring'},
+  // Eine Schublade / ein Schrankfach pro Raum
+  {id:'p65', text:'Eine Schublade oder ein Schrankfach in der Küche ausräumen und aufräumen',      roomId:'kueche',       type:'recurring'},
+  {id:'p66', text:'Einen Schrank in der Küche durchschauen und neu einräumen',                     roomId:'kueche',       type:'recurring'},
+  {id:'p67', text:'Eine Schublade oder ein Schrankfach im Wohnzimmer aufräumen',                   roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p68', text:'Ein Regalfach im Wohnzimmer ausräumen und neu ordnen',                          roomId:'wohnzimmer',   type:'recurring'},
+  {id:'p69', text:'Eine Schublade oder ein Schrankfach im Essbereich aufräumen',                   roomId:'essbereich',   type:'recurring'},
+  {id:'p70', text:'Eine Schublade oder ein Schrankfach im Schlafzimmer aufräumen',                 roomId:'schlafzimmer', type:'recurring'},
+  {id:'p71', text:'Einen Kleiderschrank-Bereich im Schlafzimmer neu sortieren',                    roomId:'schlafzimmer', type:'recurring'},
+  {id:'p72', text:'Eine Schublade oder ein Schrankfach im Kinderzimmer aufräumen',                 roomId:'kinderzimmer', type:'recurring'},
+  {id:'p73', text:'Ein Spielzeug-Regalfach im Kinderzimmer ausräumen und neu ordnen',              roomId:'kinderzimmer', type:'recurring'},
+  {id:'p74', text:'Eine Schublade oder ein Schrankfach im Büro aufräumen',                         roomId:'buero',        type:'recurring'},
+  {id:'p75', text:'Einen Ordner im Büro durchschauen und ausmisten',                               roomId:'buero',        type:'recurring'},
+  {id:'p76', text:'Ein Schrankfach oder eine Schublade im Badezimmer aufräumen',                   roomId:'bad',          type:'recurring'},
+  {id:'p77', text:'Badezimmerschrank durchschauen — Abgelaufenes wegwerfen',                       roomId:'bad',          type:'recurring'},
+  {id:'p78', text:'Ein Fach im Schuhschrank im Flur aufräumen',                                    roomId:'flur_lang',    type:'recurring'},
+  {id:'p79', text:'Eine Schublade oder ein Fach im oberen Flur aufräumen',                         roomId:'flur_oben',    type:'recurring'},
+  {id:'p80', text:'Ein Regal oder Fach im Abstellraum aufräumen und neu ordnen',                   roomId:'abstellraum',  type:'recurring'},
+];
+
+let state = {
+  cur: null, curRoom: null, isOwn: false, curCustomId: null,
+  selRoom: null, today: [], total: 0, streak: 0, date: null,
+  recentRooms: [], tasks: [...PREFILLED],
+};
+let newTy = 'once';
+
+// Load saved state, merge pre-filled
+try {
+  const raw = localStorage.getItem('kaizen4');
+  if (raw) {
+    const s = JSON.parse(raw);
+    const tod = new Date().toDateString();
+    if (s.date !== tod) {
+      const yd = new Date(); yd.setDate(yd.getDate()-1);
+      s.streak = (s.date === yd.toDateString()) ? (s.streak||0)+1 : 0;
+      s.today = []; s.date = tod;
+    }
+    // Merge: add any pre-filled IDs not yet in saved tasks
+    const existIds = (s.tasks||[]).map(t=>t.id);
+    const missing = PREFILLED.filter(t=>!existIds.includes(t.id));
+    s.tasks = [...missing, ...(s.tasks||[])];
+    state = {...state, ...s};
+  }
+} catch(e){}
+
+function save() {
+  state.date = new Date().toDateString();
+  try { localStorage.setItem('kaizen4', JSON.stringify(state)); } catch(e){}
+}
+
+function fillSelect(id) {
+  const el = document.getElementById(id); if(!el) return;
+  const v = el.value;
+  el.innerHTML = '<option value="">— Kein Raum —</option>' +
+    ROOMS.map(r=>`<option value="${r.id}"${v===r.id?' selected':''}>${r.l}</option>`).join('');
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  btn.classList.add('active');
+  if(tab==='meine') renderTasks();
+}
+
+function setTy(t) {
+  newTy = t;
+  document.getElementById('tyOnce').classList.toggle('on', t==='once');
+  document.getElementById('tyRec').classList.toggle('on', t==='recurring');
+}
+
+function toggleOwn() {
+  const el = document.getElementById('ownInput');
+  el.classList.toggle('open');
+  if(el.classList.contains('open')) document.getElementById('ownText').focus();
+}
+
+function startOwn() {
+  const txt = document.getElementById('ownText').value.trim();
+  if(!txt) return;
+  const rid = document.getElementById('ownRoom').value;
+  const room = ROOMS.find(r=>r.id===rid)||null;
+  state.cur = txt; state.curRoom = room; state.isOwn = true; state.curCustomId = null;
+  document.getElementById('ownText').value = '';
+  document.getElementById('ownInput').classList.remove('open');
+  showCard(txt, room, true);
+  renderUI();
+}
+
+function saveTask() {
+  const txt = document.getElementById('newText').value.trim();
+  if(!txt) return;
+  const rid = document.getElementById('newRoom').value;
+  state.tasks.push({id: 'u'+Date.now(), text:txt, roomId:rid||null, type:newTy});
+  save(); document.getElementById('newText').value='';
+  renderTasks();
+}
+
+function delTask(id) {
+  state.tasks = state.tasks.filter(t=>t.id!==id);
+  save(); renderTasks();
+}
+
+function renderTasks() {
+  const el = document.getElementById('ctaskList'); if(!el) return;
+  if(!state.tasks.length) { el.innerHTML='<div class="empty">Noch keine eigenen Aufgaben.</div>'; return; }
+  el.innerHTML = state.tasks.map(t=>{
+    const room = ROOMS.find(r=>r.id===t.roomId);
+    return `<div class="ctask ${t.type==='once'?'once':''}">
+      <div class="ctask-info">
+        <div class="ctask-text">${t.text}</div>
+        <div class="ctask-meta">
+          ${room?`<span>${room.e} ${room.l.replace(/^.\s/,'')}</span>`:''}
+          <span class="tag ${t.type==='recurring'?'tag-r':'tag-o'}">${t.type==='recurring'?'🔁 Wiederkehrend':'📌 Einmalig'}</span>
+        </div>
+      </div>
+      <button class="btn-del" onclick="delTask('${t.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function renderUI() {
+  // Streak dots
+  document.getElementById('sdots').innerHTML =
+    Array.from({length:7},(_,i)=>`<div class="sdot ${i<Math.min(state.streak,7)?'on':''}"></div>`).join('');
+  document.getElementById('sCnt').textContent = state.today.length;
+  document.getElementById('tCnt').textContent = state.total;
+  document.getElementById('strk').textContent = state.streak||0;
+
+  // Room chips
+  document.getElementById('roomChips').innerHTML = ROOMS.map(r=>
+    `<button class="chip ${state.selRoom===r.id?'on':''}" onclick="toggleRoom('${r.id}')">${r.l}</button>`
+  ).join('');
+
+  // History
+  if(state.today.length>0) {
+    document.getElementById('histSec').style.display='block';
+    document.getElementById('histList').innerHTML = state.today.slice().reverse().map(t=>
+      `<div class="hist-item">
+        <span class="hist-check">${t.own?'✏️':'✓'}</span>
+        <div><div>${t.text}</div><div class="hist-room">${t.roomLabel||''}</div></div>
+      </div>`
+    ).join('');
+  }
+
+  fillSelect('ownRoom'); fillSelect('newRoom');
+}
+
+function toggleRoom(id) {
+  state.selRoom = state.selRoom===id ? null : id;
+  renderUI();
+}
+
+function showCard(text, room, isOwn) {
+  const card = document.getElementById('taskCard');
+  card.className = `task-card ${isOwn?'own':'ai'}`;
+  card.innerHTML = `
+    <div>
+      <div class="task-badge ${isOwn?'own':'ai'}">${isOwn?'✏️ Eigene Aufgabe':'✦ KI-Vorschlag'}</div>
+      ${room?`<div class="room-pill ${isOwn?'own':'ai'}">${room.e} ${room.l.replace(/^.\s/,'')}</div>`:''}
+      <div class="task-text">${text}</div>
+      <div class="time-tag">⏱ Ca. 2–5 Minuten</div>
+    </div>
+    <div class="flash" id="flash">✓ Wunderbar!</div>
+  `;
+  document.getElementById('actionRow').style.display='block';
+}
+
+async function fetchTask() {
+  const card = document.getElementById('taskCard');
+  document.getElementById('ownInput').classList.remove('open');
+  document.getElementById('actionRow').style.display='none';
+  state.isOwn=false; state.curCustomId=null;
+  card.className='task-card ai';
+  card.innerHTML=`<div class="loading"><div class="spin"></div><span>Suche eine passende Aufgabe…</span></div>`;
+
+  // Pick room
+  let room;
+  if(state.selRoom) {
+    room = ROOMS.find(r=>r.id===state.selRoom);
+  } else {
+    const rec = state.recentRooms.slice(-4);
+    const pool = ROOMS.filter(r=>!rec.includes(r.id));
+    room = (pool.length?pool:ROOMS)[Math.floor(Math.random()*(pool.length||ROOMS.length))];
+  }
+
+  const doneTodayTexts = state.today.map(t=>t.text);
+
+  // 70% chance: pick from custom task list, 30% chance: KI erfindet neue Aufgabe
+  const useCustom = Math.random() < 0.7;
+
+  if(useCustom && state.tasks.length > 0) {
+    // Filter tasks for this room (or no room), not done today
+    const roomTasks = state.tasks.filter(t =>
+      (t.roomId === room.id || t.roomId === null) && !doneTodayTexts.includes(t.text)
+    );
+    const anyTasks = state.tasks.filter(t => !doneTodayTexts.includes(t.text));
+    const pool = roomTasks.length > 0 ? roomTasks : anyTasks;
+
+    if(pool.length > 0) {
+      const picked = pool[Math.floor(Math.random()*pool.length)];
+      const pickedRoom = picked.roomId ? ROOMS.find(r=>r.id===picked.roomId)||room : room;
+      state.cur=picked.text; state.curRoom=pickedRoom; state.curCustomId=picked.id;
+      showCard(picked.text, pickedRoom, false);
+      renderUI();
+      return;
+    }
+  }
+
+  // KI-Aufgabe (frische Idee)
+  const done = state.today.slice(-6).map(t=>t.text).join(' · ');
+  const prompt = `Du bist ein freundlicher Haushalts-Coach. Gib mir GENAU EINE kleine Aufgabe für: "${room.l.replace(/^.\s/,'')}".
+Regeln: max. 5 Minuten · sehr konkret und spezifisch · auf Deutsch · motivierend
+Heute erledigt (nicht wiederholen): ${done||'noch nichts'}
+Antworte NUR mit der Aufgabe selbst, kein Punkt am Ende, keine Anführungszeichen.
+Gute Beispiele: "Wisch alle Lichtschalter und Türgriffe ab" · "Sortier den Inhalt einer Schublade" · "Räum die Fensterbank frei"`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514', max_tokens:120, messages:[{role:'user',content:prompt}]})
+    });
+    const d = await res.json();
+    const txt = d.content?.[0]?.text?.trim() || 'Wisch eine Fläche in diesem Raum ab';
+    state.cur=txt; state.curRoom=room;
+    showCard(txt, room, false);
+  } catch(e) {
+    // Fallback: pick any custom task
+    const any = state.tasks.filter(t=>!doneTodayTexts.includes(t.text));
+    if(any.length>0) {
+      const picked = any[Math.floor(Math.random()*any.length)];
+      const pickedRoom = picked.roomId ? ROOMS.find(r=>r.id===picked.roomId)||room : room;
+      state.cur=picked.text; state.curRoom=pickedRoom;
+      showCard(picked.text, pickedRoom, false);
+    } else {
+      state.cur='Räum 5 Dinge auf, die du gerade siehst'; state.curRoom=room;
+      showCard('Räum 5 Dinge auf, die du gerade siehst', room, false);
+    }
+  }
+  renderUI();
+}
+
+function markDone() {
+  if(!state.cur) return;
+  const fl = document.getElementById('flash');
+  if(fl){fl.classList.add('show'); setTimeout(()=>fl.classList.remove('show'),650);}
+
+  const entry={text:state.cur, roomLabel:state.curRoom?.l||'', own:state.isOwn, cid:state.curCustomId||null};
+  if(state.curCustomId) {
+    const ct = state.tasks.find(t=>t.id===state.curCustomId);
+    if(ct&&ct.type==='once') state.tasks=state.tasks.filter(t=>t.id!==state.curCustomId);
+    state.curCustomId=null;
+  }
+  state.today.push(entry);
+  state.total++;
+  if(state.curRoom){state.recentRooms.push(state.curRoom.id); if(state.recentRooms.length>6)state.recentRooms.shift();}
+  const tod=new Date().toDateString();
+  if(state.date!==tod||state.streak===0) state.streak=(state.streak||0)+1;
+  state.isOwn=false; save(); renderUI();
+  setTimeout(fetchTask,800);
+}
+
+function skipTask(){fetchTask();}
+
+// Init
+fillSelect('ownRoom'); fillSelect('newRoom');
+renderUI();
+</script>
+</body>
+</html>
